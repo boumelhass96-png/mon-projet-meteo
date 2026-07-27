@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WebOpti - Mon Premier SaaS d'Images</title>
+    <!-- On utilise Tailwind CSS pour un design pro et moderne instantané -->
+    <script src="https://jsdelivr.net"></script>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen flex flex-col items-center justify-between font-sans">
+
+    <!-- Barre de navigation (Header) -->
+    <header class="w-full max-w-5xl px-6 py-4 flex justify-between items-center border-b border-slate-800">
+        <div class="text-xl font-black text-emerald-400 tracking-wider">⚡ WEBOPTI</div>
+        <div class="bg-emerald-500/10 text-emerald-400 text-xs px-3 py-1.5 rounded-full font-bold border border-emerald-500/20">
+            Version Gratuite : 10 crédits restants
+        </div>
+    </header>
+
+    <!-- Zone Principale (Main) -->
+    <main class="w-full max-w-md px-6 py-12 flex flex-col gap-6">
+        <div class="text-center">
+            <h1 class="text-3xl font-extrabold tracking-tight mb-2">Optimisez vos images</h1>
+            <p class="text-slate-400 text-sm">Convertissez vos fichiers en WebP ultra-léger pour booster votre site web.</p>
+        </div>
+
+        <!-- Zone de Drop / Sélection de fichier -->
+        <div id="dropZone" class="border-2 border-dashed border-slate-700 hover:border-emerald-500 rounded-2xl p-8 text-center cursor-pointer transition bg-slate-800/40 flex flex-col items-center justify-center gap-3">
+            <div class="text-4xl">📁</div>
+            <p class="text-sm font-medium text-slate-300">Cliquez ou glissez une image ici</p>
+            <p class="text-xs text-slate-500">Formats acceptés : PNG, JPEG, WEBP</p>
+            <input type="file" id="fileInput" accept="image/*" class="hidden">
+        </div>
+
+        <!-- Zone de Résultat (Cachée par défaut) -->
+        <div id="resultZone" class="hidden bg-slate-800 border border-slate-700 rounded-2xl p-5 flex flex-col gap-4">
+            <div class="flex justify-between text-xs text-slate-400">
+                <span>Taille originale : <b id="oldSize" class="text-red-400">-</b></span>
+                <span>Nouvelle taille : <b id="newSize" class="text-emerald-400">-</b></span>
+            </div>
+            
+            <!-- Barre de progression de réduction -->
+            <div class="w-full bg-slate-700 h-2 rounded-full overflow-hidden">
+                <div id="gainBar" class="bg-emerald-500 h-full w-0 transition-all duration-500"></div>
+            </div>
+            <p id="gainText" class="text-xs text-center text-slate-300 font-semibold"></p>
+
+            <a id="downloadBtn" download="image_optimisee.webp" class="w-full bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold text-center py-3 rounded-xl transition shadow-lg shadow-emerald-500/20 block cursor-pointer">
+                📥 Télécharger en WebP
+            </a>
+        </div>
+    </main>
+
+    <!-- Pied de page (Footer) -->
+    <footer class="w-full py-6 text-center text-xs text-slate-600 border-t border-slate-800/50">
+        &copy; 2026 WebOpti SaaS Project - Tous droits réservés.
+    </footer>
+
+    <!-- Logique JavaScript du SaaS -->
+    <script>
+        const dropZone = document.getElementById('dropZone');
+        const fileInput = document.getElementById('fileInput');
+        const resultZone = document.getElementById('resultZone');
+        const oldSizeEl = document.getElementById('oldSize');
+        const newSizeEl = document.getElementById('newSize');
+        const gainBar = document.getElementById('gainBar');
+        const gainText = document.getElementById('gainText');
+        const downloadBtn = document.getElementById('downloadBtn');
+
+        // Déclenche le sélecteur de fichier au clic sur la zone
+        dropZone.addEventListener('click', () => fileInput.click());
+
+        fileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) optimiserImage(file);
+        });
+
+        function optimiserImage(file) {
+            const originalSizeKB = (file.size / 1024).toFixed(1);
+            oldSizeEl.textContent = originalSizeKB + " KB";
+
+            const reader = new FileReader();
+            reader.readAsDataURL(file);
+            reader.onload = function(event) {
+                const img = new Image();
+                img.src = event.target.result;
+                img.onload = function() {
+                    // Création d'un canvas invisible pour recalculer et compresser l'image
+                    const canvas = document.createElement('canvas');
+                    const ctx = canvas.getContext('2d');
+                    
+                    canvas.width = img.width;
+                    canvas.height = img.height;
+                    ctx.drawImage(img, 0, 0);
+
+                    // Conversion magique en WebP avec une qualité de 75% (très légère mais nette)
+                    const optimizedDataUrl = canvas.toDataURL('image/webp', 0.75);
+                    
+                    // Calcul de la taille finale
+                    const head = optimizedDataUrl.split(',')[0];
+                    const optimizedSizeByte = Math.round((optimizedDataUrl.length - head.length) * 3 / 4);
+                    const optimizedSizeKB = (optimizedSizeByte / 1024).toFixed(1);
+                    newSizeEl.textContent = optimizedSizeKB + " KB";
+
+                    // Calcul du pourcentage d'espace gagné
+                    const gainPercent = Math.max(0, Math.round(((originalSizeKB - optimizedSizeKB) / originalSizeKB) * 100));
+                    
+                    // Affichage des résultats avec animations graphiques
+                    gainBar.style.width = gainPercent + "%";
+                    gainText.textContent = `🎉 Vous avez économisé ${gainPercent}% d'espace !`;
+                    
+                    downloadBtn.href = optimizedDataUrl;
+                    resultZone.classList.remove('hidden');
+                };
+            };
+        }
+    </script>
+</body>
+</html>
